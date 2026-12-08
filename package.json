@@ -1,0 +1,17 @@
+{
+  "name": "quan-li-thoi-gian",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ứng dụng Quản lí thời gian (Android APK via Capacitor)",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-android.mjs",
+    "sync:android": "node scripts/prepare-android.mjs && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
