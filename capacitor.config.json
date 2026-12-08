@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.nguyenminhthaisik63.quanlithoigian",
+  "appName": "Quản Lí Thời Gian",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
