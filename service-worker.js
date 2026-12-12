@@ -1,8 +1,10 @@
-const CACHE_NAME = 'time-manager-v2';
+const CACHE_NAME = 'time-manager-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 // Cài đặt và lưu cache ban đầu / Установка и начальное кэширование

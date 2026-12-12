@@ -1,12 +1,11 @@
-```html
 <!DOCTYPE html>
 <html lang="vi" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Theo dõi kỹ năng / Трекер навыков</title>
     <style>
-        /* CSS Thuần - Hỗ trợ Sáng/Tối */
+        /* CSS Thuần - Hỗ trợ Sáng/Tối & Safe Area Android */
         :root {
             --primary: #3b82f6;
             --primary-hover: #2563eb;
@@ -37,14 +36,19 @@
             --bar-bg: #4b5563;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
         body {
             font-family: system-ui, -apple-system, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-main);
             line-height: 1.6;
-            padding: 15px;
+            padding: calc(15px + env(safe-area-inset-top)) 15px calc(24px + env(safe-area-inset-bottom)) 15px;
             transition: background-color 0.3s, color 0.3s;
         }
 
@@ -71,13 +75,13 @@
         /* Form & Inputs */
         .flex-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; align-items: center; }
         .flex-1 { flex: 1; min-width: 180px; }
-        
+
         input, select {
             width: 100%; padding: 10px 12px; border: 1px solid var(--border);
             border-radius: 8px; font-size: 1rem; background: var(--card-bg);
             color: var(--text-main);
         }
-        
+
         input[type="color"] {
             padding: 2px; border: 1px solid var(--border);
             cursor: pointer; height: 44px; width: 50px;
@@ -88,7 +92,8 @@
             font-weight: bold; cursor: pointer; transition: 0.2s; color: white;
             display: inline-flex; align-items: center; justify-content: center; gap: 5px;
         }
-        
+        button:active { transform: scale(0.98); }
+
         .btn-primary { background: var(--primary); }
         .btn-primary:hover { background: var(--primary-hover); }
         .btn-danger { background: var(--danger); }
@@ -214,7 +219,7 @@
             border: 1px solid var(--border);
         }
 
-        /* Lists (Skills & History) */
+        /* Lists (Skills, History, Reminders) */
         .list-container { list-style: none; max-height: 300px; overflow-y: auto; margin-top: 10px; }
         .list-item {
             padding: 12px; border: 1px solid var(--border); border-radius: 8px;
@@ -228,20 +233,26 @@
         .history-right { display: flex; align-items: center; gap: 10px; }
         .history-time { font-family: monospace; font-weight: bold; font-size: 1.1rem; }
 
-        /* Color Dot */
+        /* Color Dot & Badges */
         .color-dot {
             display: inline-block; width: 12px; height: 12px;
             border-radius: 50%; border: 1px solid rgba(0,0,0,0.1); flex-shrink: 0;
         }
         .skill-tag { background: var(--bar-bg); color: var(--text-main); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; }
+        .native-pill {
+            font-size: 0.75rem; padding: 3px 10px; border-radius: 12px;
+            background: rgba(59, 130, 246, 0.12); color: var(--primary);
+            border: 1px solid rgba(59, 130, 246, 0.3); font-weight: 600;
+        }
 
         /* Toast Notification */
         .toast {
-            position: fixed; bottom: 20px; right: 20px;
+            position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: 20px; left: 20px;
+            max-width: 420px; margin-left: auto;
             background: var(--success); color: white; padding: 12px 20px;
             border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            font-weight: bold; z-index: 1000; transform: translateY(100px);
-            opacity: 0; transition: all 0.3s ease;
+            font-weight: bold; z-index: 1000; transform: translateY(120px);
+            opacity: 0; transition: all 0.3s ease; pointer-events: none;
         }
         .toast.show { transform: translateY(0); opacity: 1; }
 
@@ -266,15 +277,15 @@
 
         /* Utilities */
         .text-ru { font-size: 0.85em; opacity: 0.8; font-weight: normal; }
+        .text-muted { color: var(--text-muted); }
         .hidden { display: none !important; }
         .error { color: var(--danger); font-size: 0.85rem; margin-top: 4px; display: none; }
     </style>
     <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#2563eb">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="./icon-192.png">
-
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body>
 
@@ -282,7 +293,7 @@
     <header>
         <div>
             <h2>Kỹ năng & Thời gian</h2>
-            <div class="text-ru">Навыки и Время</div>
+            <div class="text-ru">Навыки и Время <span id="platformBadge" class="native-pill hidden">Android APK</span></div>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <div id="streakBadge" class="streak-badge" title="Số ngày liên tiếp đạt mục tiêu / Дней подряд с выполненной целью">🔥 0 ngày</div>
@@ -292,7 +303,7 @@
     </header>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-        
+
         <!-- Bấm giờ & Pomodoro & Nhập tay -->
         <div class="card" style="grid-column: 1 / -1;">
             <div class="card-title">
@@ -307,7 +318,7 @@
             <div id="pomoControls" class="pomo-sub-modes hidden">
                 <button id="pomoWorkBtn" class="pomo-tag active-work">Làm việc / Работа</button>
                 <button id="pomoBreakBtn" class="pomo-tag">Nghỉ ngơi / Отдых</button>
-                
+
                 <div class="pomo-settings">
                     <span>Làm:</span>
                     <input type="number" id="pomoWorkMinsInput" value="25" min="1" max="180">
@@ -330,7 +341,7 @@
             </div>
 
             <div id="displayTime" class="timer-display">00:00:00</div>
-            
+
             <div style="text-align: center; display: flex; justify-content: center; gap: 10px;">
                 <button id="toggleBtn" class="btn-primary" style="width: 200px; font-size: 1.2rem;">
                     Bắt đầu <span class="text-ru" style="margin-left: 5px;">/ Начать</span>
@@ -380,9 +391,7 @@
                 </div>
                 <button id="addSkillBtn" class="btn-primary" style="height: 44px; padding: 0 12px;">Thêm</button>
             </div>
-            <ul id="skillManagerList" class="list-container">
-                <!-- Danh sách kỹ năng render tại đây -->
-            </ul>
+            <ul id="skillManagerList" class="list-container"></ul>
         </div>
 
         <!-- Biểu đồ 24h Tổng quát -->
@@ -407,6 +416,28 @@
             </div>
         </div>
 
+        <!-- Nhắc giờ học hằng ngày (Thông báo nền Android) -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <div class="card-title">
+                <span>Nhắc giờ học hằng ngày <span class="text-ru">/ Ежедневные напоминания</span></span>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button id="enableNotifBtn" class="btn-outline btn-icon">Cấp quyền báo 🔔</button>
+                    <button id="testNotifBtn" class="btn-outline btn-icon">Thử báo (5s)</button>
+                </div>
+            </div>
+            <div class="flex-row">
+                <div style="width: 135px;">
+                    <input type="time" id="reminderTimeInput" value="20:00">
+                </div>
+                <div class="flex-1">
+                    <input type="text" id="reminderLabelInput" placeholder="Nội dung nhắc (VD: Đến giờ học tiếng Nga / Пора учить русский)...">
+                </div>
+                <button id="addReminderBtn" class="btn-primary">Thêm lịch <span class="text-ru">/ Добавить</span></button>
+            </div>
+            <ul id="reminderList" class="list-container" style="max-height: 220px;"></ul>
+            <div id="notifStatusText" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;"></div>
+        </div>
+
         <!-- Biểu đồ tròn tỷ lệ phân bổ thời gian giữa các kỹ năng -->
         <div class="card" style="grid-column: 1 / -1;">
             <div class="card-title">
@@ -417,9 +448,7 @@
                 <div class="chart-box" style="max-width: 220px;">
                     <div id="skillRatioChart" class="pie-chart" style="width: 160px; height: 160px;"></div>
                 </div>
-                <div id="skillRatioLegend" style="flex: 2; min-width: 240px; display: flex; flex-direction: column; gap: 8px;">
-                    <!-- Danh sách % từng kỹ năng render bằng JS -->
-                </div>
+                <div id="skillRatioLegend" style="flex: 2; min-width: 240px; display: flex; flex-direction: column; gap: 8px;"></div>
             </div>
         </div>
 
@@ -429,33 +458,27 @@
                 <span>Tiến độ 7 ngày gần nhất <span class="text-ru">/ Прогресс за 7 дней</span></span>
                 <span style="font-size: 0.85rem; font-weight: normal; color: var(--text-muted);">Đơn vị: Giờ (ч)</span>
             </div>
-            <div id="weeklyBarChart" class="bar-chart-wrap">
-                <!-- Cột vẽ bằng JS -->
-            </div>
-            <div id="weeklyBarLabels" class="bar-labels-row">
-                <!-- Nhãn ngày vẽ bằng JS -->
-            </div>
+            <div id="weeklyBarChart" class="bar-chart-wrap"></div>
+            <div id="weeklyBarLabels" class="bar-labels-row"></div>
         </div>
     </div>
 
     <!-- Thống kê & Lịch sử -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-        
+
         <!-- Thống kê theo Tab -->
         <div class="card">
             <div class="card-title">Thống kê <span class="text-ru">/ Статистика</span></div>
-            
+
             <div class="tabs" id="statsTabs">
                 <button class="tab-btn active" data-range="today">Hôm nay <span class="text-ru">/ Сегодня</span></button>
                 <button class="tab-btn" data-range="week">7 ngày qua <span class="text-ru">/ 7 дней</span></button>
                 <button class="tab-btn" data-range="month">Tháng này <span class="text-ru">/ Месяц</span></button>
             </div>
 
-            <div id="statsContainer">
-                <!-- Tiến độ từng kỹ năng render tại đây -->
-            </div>
+            <div id="statsContainer"></div>
             <div style="margin-top: 15px; font-weight: bold; text-align: right; border-top: 1px solid var(--border); padding-top: 10px;">
-                Tổng thời gian <span class="text-ru">/ Общее время</span>: 
+                Tổng thời gian <span class="text-ru">/ Общее время</span>:
                 <span id="periodTotalTime" style="color: var(--primary); font-family: monospace; font-size: 1.2rem;">00:00:00</span>
             </div>
         </div>
@@ -471,9 +494,7 @@
                     <button id="clearBtn" class="btn-outline btn-icon">Xóa tất cả</button>
                 </div>
             </div>
-            <ul id="activityList" class="list-container" style="max-height: 400px;">
-                <!-- Lịch sử render ở đây -->
-            </ul>
+            <ul id="activityList" class="list-container" style="max-height: 400px;"></ul>
         </div>
     </div>
 
@@ -489,9 +510,7 @@
             </div>
             <button id="addTodoBtn" class="btn-primary">Thêm <span class="text-ru">/ Добавить</span></button>
         </div>
-        <ul id="todoList" class="list-container" style="max-height: 250px;">
-            <!-- Checklist render ở đây -->
-        </ul>
+        <ul id="todoList" class="list-container" style="max-height: 250px;"></ul>
     </div>
 
     <!-- Sao lưu / Резервное копирование -->
@@ -500,7 +519,7 @@
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
             <button id="exportCsvBtn" class="btn-outline" style="border-color: var(--success); color: var(--success);">Xuất CSV/Excel 📊</button>
             <button id="exportBtn" class="btn-outline">Xuất JSON 📥</button>
-            <label class="btn-outline" style="cursor: pointer;">
+            <label class="btn-outline" style="cursor: pointer; padding: 10px 16px; border-radius: 8px; font-weight: bold;">
                 Nhập JSON 📤
                 <input type="file" id="importFile" accept=".json" class="hidden">
             </label>
@@ -508,21 +527,261 @@
     </div>
 </div>
 
-<!-- Thông báo -->
+<!-- Thông báo nổi trong app -->
 <div id="goalToast" class="toast"></div>
 
 <script>
-    // --- State Variables ---
+    // =========================================================================
+    // 1. CẦU NỐI ANDROID NATIVE (Capacitor 6 + Dự phòng chạy Web thuần offline)
+    // =========================================================================
+    const NOTIF_CHANNEL_ID = 'time_tracker_alerts';
+    const POMO_NOTIF_ID = 1001;
+    const GOAL_NOTIF_ID = 1002;
+    const TEST_NOTIF_ID = 1003;
+    const REMINDER_ID_BASE = 2000;
+    const ACTIVE_SESSION_KEY = 'skillTrackerActiveSession';
+
+    function getCapacitor() {
+        return window.Capacitor || null;
+    }
+
+    function isNativeAndroid() {
+        const cap = getCapacitor();
+        return !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    }
+
+    function getPlugin(name) {
+        const cap = getCapacitor();
+        return (cap && cap.Plugins && cap.Plugins[name]) ? cap.Plugins[name] : null;
+    }
+
+    // Rung phản hồi (Haptics)
+    async function triggerHaptic(type = 'light') {
+        const Haptics = getPlugin('Haptics');
+        if (!Haptics) return;
+        try {
+            if (type === 'success') {
+                await Haptics.notification({ type: 'SUCCESS' });
+            } else if (type === 'medium') {
+                await Haptics.impact({ style: 'MEDIUM' });
+            } else {
+                await Haptics.impact({ style: 'LIGHT' });
+            }
+        } catch (e) {}
+    }
+
+    // Đồng bộ màu thanh trạng thái Android (Status Bar)
+    async function syncNativeStatusBar(theme) {
+        const StatusBar = getPlugin('StatusBar');
+        if (!StatusBar) return;
+        try {
+            await StatusBar.setOverlaysWebView({ overlay: false });
+            await StatusBar.setStyle({ style: theme === 'dark' ? 'DARK' : 'LIGHT' });
+            await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#111827' : '#f0fdf4' });
+        } catch (e) {}
+    }
+
+    // Khởi tạo kênh thông báo & xin quyền Android
+    async function ensureNotificationPermission(askIfNeeded = false) {
+        const LocalNotifications = getPlugin('LocalNotifications');
+        if (!LocalNotifications) return false;
+        try {
+            await LocalNotifications.createChannel({
+                id: NOTIF_CHANNEL_ID,
+                name: 'Thông báo Pomodoro & Nhắc học',
+                description: 'Báo hết phiên Pomodoro, đạt mục tiêu và nhắc học hằng ngày',
+                importance: 5,
+                visibility: 1,
+                vibration: true,
+                lights: true
+            });
+
+            let perm = await LocalNotifications.checkPermissions();
+            if (perm.display !== 'granted' && askIfNeeded) {
+                perm = await LocalNotifications.requestPermissions();
+            }
+            return perm.display === 'granted';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    // Lên lịch thông báo hết Pomodoro (chạy nền chuẩn giờ)
+    async function schedulePomodoroNotification(endTimestampMs, type, skillName) {
+        const LocalNotifications = getPlugin('LocalNotifications');
+        if (!LocalNotifications || !appData.soundEnabled) return;
+        try {
+            const granted = await ensureNotificationPermission(false);
+            if (!granted) return;
+            await LocalNotifications.cancel({ notifications: [{ id: POMO_NOTIF_ID }] });
+
+            const title = type === 'work'
+                ? '🍅 Hết phiên Pomodoro! / Время отдыха!'
+                : '⚡ Hết giờ nghỉ! / Пора работать!';
+            const body = type === 'work'
+                ? `Đã hoàn thành phiên ${skillName || 'tập trung'}. Nghỉ ${appData.pomoBreakMins} phút nhé!`
+                : 'Bắt đầu phiên tập trung tiếp theo nào!';
+
+            await LocalNotifications.schedule({
+                notifications: [{
+                    id: POMO_NOTIF_ID,
+                    title: title,
+                    body: body,
+                    channelId: NOTIF_CHANNEL_ID,
+                    schedule: { at: new Date(endTimestampMs), allowWhileIdle: true },
+                    autoCancel: true
+                }]
+            });
+        } catch (e) {}
+    }
+
+    // Lên lịch thông báo khi sắp chạm mục tiêu ngày của kỹ năng
+    async function scheduleGoalNotification(skillName, remainingSecsToGoal) {
+        const LocalNotifications = getPlugin('LocalNotifications');
+        if (!LocalNotifications || !appData.soundEnabled || remainingSecsToGoal <= 5) return;
+        try {
+            const granted = await ensureNotificationPermission(false);
+            if (!granted) return;
+            await LocalNotifications.cancel({ notifications: [{ id: GOAL_NOTIF_ID }] });
+
+            await LocalNotifications.schedule({
+                notifications: [{
+                    id: GOAL_NOTIF_ID,
+                    title: '🎉 Đạt mục tiêu ngày! / Цель достигнута!',
+                    body: `Bạn đã hoàn thành mục tiêu hôm nay cho kỹ năng: ${skillName}`,
+                    channelId: NOTIF_CHANNEL_ID,
+                    schedule: { at: new Date(Date.now() + remainingSecsToGoal * 1000), allowWhileIdle: true },
+                    autoCancel: true
+                }]
+            });
+        } catch (e) {}
+    }
+
+    // Hủy thông báo phiên đang chạy (khi người dùng chủ động dừng/reset)
+    async function cancelSessionNotifications() {
+        const LocalNotifications = getPlugin('LocalNotifications');
+        if (!LocalNotifications) return;
+        try {
+            await LocalNotifications.cancel({
+                notifications: [{ id: POMO_NOTIF_ID }, { id: GOAL_NOTIF_ID }]
+            });
+        } catch (e) {}
+    }
+
+    // Đồng bộ danh sách nhắc học hằng ngày lên hệ thống Android
+    async function syncDailyRemindersToAndroid() {
+        const LocalNotifications = getPlugin('LocalNotifications');
+        if (!LocalNotifications) {
+            updateNotifStatusUI();
+            return;
+        }
+        try {
+            const pending = await LocalNotifications.getPending();
+            const oldReminderIds = (pending.notifications || [])
+                .filter(n => n.id >= REMINDER_ID_BASE && n.id < REMINDER_ID_BASE + 500)
+                .map(n => ({ id: n.id }));
+
+            if (oldReminderIds.length > 0) {
+                await LocalNotifications.cancel({ notifications: oldReminderIds });
+            }
+
+            const activeReminders = (appData.reminders || []).filter(r => r.enabled);
+            if (activeReminders.length === 0) {
+                updateNotifStatusUI();
+                return;
+            }
+
+            const granted = await ensureNotificationPermission(false);
+            if (!granted) {
+                updateNotifStatusUI(false);
+                return;
+            }
+
+            const notifications = activeReminders.map((rem, idx) => {
+                const [hStr, mStr] = (rem.time || '20:00').split(':');
+                return {
+                    id: REMINDER_ID_BASE + idx,
+                    title: '⏰ Nhắc học hằng ngày / Напоминание',
+                    body: rem.label || 'Đến giờ tập trung học rồi! / Пора заниматься!',
+                    channelId: NOTIF_CHANNEL_ID,
+                    schedule: {
+                        on: { hour: parseInt(hStr, 10) || 20, minute: parseInt(mStr, 10) || 0 },
+                        repeats: true,
+                        allowWhileIdle: true
+                    },
+                    autoCancel: true
+                };
+            });
+
+            await LocalNotifications.schedule({ notifications });
+            updateNotifStatusUI(true);
+        } catch (e) {}
+    }
+
+    // Xuất tệp JSON/CSV an toàn cho cả Android WebView (Filesystem + Share) và trình duyệt Web
+    async function exportTextFile(filename, content, mimeType) {
+        const Filesystem = getPlugin('Filesystem');
+        const Share = getPlugin('Share');
+
+        if (isNativeAndroid() && Filesystem && Share) {
+            try {
+                const writeResult = await Filesystem.writeFile({
+                    path: filename,
+                    data: content,
+                    directory: 'CACHE',
+                    encoding: 'utf8'
+                });
+                await Share.share({
+                    title: filename,
+                    text: 'Sao lưu dữ liệu Quản Lí Thời Gian',
+                    url: writeResult.uri,
+                    dialogTitle: 'Lưu hoặc chia sẻ tệp / Сохранить файл'
+                });
+                triggerHaptic('success');
+                showToast(`Đã tạo tệp ${filename}! / Файл создан!`);
+                return;
+            } catch (e) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    try {
+                        await navigator.clipboard.writeText(content);
+                        showToast('Đã sao chép dữ liệu vào bộ nhớ tạm! / Скопировано в буфер!');
+                        return;
+                    } catch (err) {}
+                }
+            }
+        }
+
+        try {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Đã xuất tệp ${filename}! / Файл скачан!`);
+        } catch (e) {
+            showToast('Không thể xuất tệp! / Ошибка экспорта!', true);
+        }
+    }
+
+    // =========================================================================
+    // 2. TRẠNG THÁI ỨNG DỤNG & DOM
+    // =========================================================================
     let isRunning = false;
     let startTime = 0;
     let elapsedTime = 0;
-    let timerInterval;
-    let currentStatsRange = 'today'; // today, week, month
-    let notifiedToday = {}; 
-    
-    // Pomodoro State
-    let timerMode = 'stopwatch'; // 'stopwatch' | 'pomodoro'
-    let pomoType = 'work';       // 'work' | 'break'
+    let initialPomoSecs = 25 * 60;
+    let timerInterval = null;
+    let currentStatsRange = 'today';
+    let notifiedToday = {};
+    let editingActivityId = null;
+    let lastBackPressTime = 0;
+
+    let timerMode = 'stopwatch';
+    let pomoType = 'work';
     let pomoRemainingSecs = 25 * 60;
 
     function getRandomColor() {
@@ -530,34 +789,42 @@
         return colors[Math.floor(Math.random() * colors.length)];
     }
 
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     let appData = {
         skills: [
-            { name: "Tiếng Nga / Русский язык", goal: 2, color: "#3b82f6" },
-            { name: "Lập trình / Программирование", goal: 4, color: "#10b981" }
+            { name: 'Tiếng Nga / Русский язык', goal: 2, color: '#3b82f6' },
+            { name: 'Lập trình / Программирование', goal: 4, color: '#10b981' }
         ],
         activities: [],
         todos: [],
+        reminders: [],
         theme: 'light',
         soundEnabled: true,
         pomoWorkMins: 25,
         pomoBreakMins: 5
     };
 
-    // --- DOM Elements ---
+    const platformBadge = document.getElementById('platformBadge');
     const themeBtn = document.getElementById('themeBtn');
     const soundToggleBtn = document.getElementById('soundToggleBtn');
     const streakBadge = document.getElementById('streakBadge');
     const goalToast = document.getElementById('goalToast');
-    
-    // Skill Management
+
     const newSkillInput = document.getElementById('newSkillInput');
     const newSkillGoal = document.getElementById('newSkillGoal');
     const newSkillColor = document.getElementById('newSkillColor');
     const addSkillBtn = document.getElementById('addSkillBtn');
     const skillManagerList = document.getElementById('skillManagerList');
     const skillSelect = document.getElementById('skillSelect');
-    
-    // Timer & Pomodoro
+
     const modeStopwatchBtn = document.getElementById('modeStopwatchBtn');
     const modePomodoroBtn = document.getElementById('modePomodoroBtn');
     const pomoControls = document.getElementById('pomoControls');
@@ -571,13 +838,19 @@
     const displayTime = document.getElementById('displayTime');
     const toggleBtn = document.getElementById('toggleBtn');
 
-    // Manual Entry
     const manualSkillSelect = document.getElementById('manualSkillSelect');
     const manualMinutes = document.getElementById('manualMinutes');
     const manualTaskInput = document.getElementById('manualTaskInput');
     const addManualBtn = document.getElementById('addManualBtn');
-    
-    // Charts
+
+    const enableNotifBtn = document.getElementById('enableNotifBtn');
+    const testNotifBtn = document.getElementById('testNotifBtn');
+    const reminderTimeInput = document.getElementById('reminderTimeInput');
+    const reminderLabelInput = document.getElementById('reminderLabelInput');
+    const addReminderBtn = document.getElementById('addReminderBtn');
+    const reminderList = document.getElementById('reminderList');
+    const notifStatusText = document.getElementById('notifStatusText');
+
     const totalGoalText = document.getElementById('totalGoalText');
     const goalChart = document.getElementById('goalChart');
     const goalLegend = document.getElementById('goalLegend');
@@ -588,8 +861,7 @@
     const ratioRangeLabel = document.getElementById('ratioRangeLabel');
     const weeklyBarChart = document.getElementById('weeklyBarChart');
     const weeklyBarLabels = document.getElementById('weeklyBarLabels');
-    
-    // Stats & History
+
     const statsTabs = document.getElementById('statsTabs').querySelectorAll('.tab-btn');
     const statsContainer = document.getElementById('statsContainer');
     const periodTotalTime = document.getElementById('periodTotalTime');
@@ -597,60 +869,59 @@
     const activityList = document.getElementById('activityList');
     const clearBtn = document.getElementById('clearBtn');
 
-    // Checklist / Todos
     const newTodoInput = document.getElementById('newTodoInput');
     const addTodoBtn = document.getElementById('addTodoBtn');
     const todoList = document.getElementById('todoList');
     const todoProgressText = document.getElementById('todoProgressText');
-    
-    // Import/Export
+
     const exportCsvBtn = document.getElementById('exportCsvBtn');
     const exportBtn = document.getElementById('exportBtn');
     const importFile = document.getElementById('importFile');
 
-    // --- Âm thanh báo (Web Audio API) ---
+    // =========================================================================
+    // 3. ÂM THANH, TOAST & KIỂM TRA MỤC TIÊU
+    // =========================================================================
     function playBeepSound(isPomodoroEnd = false) {
         if (!appData.soundEnabled) return;
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             const ctx = new AudioCtx();
             const notes = isPomodoroEnd ? [523.25, 659.25, 783.99] : [523.25, 659.25];
-            
+
             notes.forEach((freq, index) => {
                 const delay = index * 0.22;
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
-                
+
                 gain.gain.setValueAtTime(0.3, ctx.currentTime + delay);
                 gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + delay + 0.2);
-                
+
                 osc.connect(gain);
                 gain.connect(ctx.destination);
-                
+
                 osc.start(ctx.currentTime + delay);
                 osc.stop(ctx.currentTime + delay + 0.2);
             });
         } catch (e) {}
     }
+
+    let toastTimeout = null;
     function showToast(message, isError = false) {
         goalToast.textContent = message;
         goalToast.style.background = isError ? 'var(--danger)' : 'var(--success)';
         goalToast.classList.add('show');
-        setTimeout(() => {
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
             goalToast.classList.remove('show');
-        }, 4000);
+        }, 3500);
     }
 
-    function checkGoalCompletion(skillName, extraRunningSeconds = 0) {
-        const todayStr = new Date().toDateString();
-        const notifyKey = `${todayStr}_${skillName}`;
-        if (notifiedToday[notifyKey]) return;
-
+    function getRemainingSecsToDailyGoal(skillName) {
         const skillObj = appData.skills.find(s => s.name === skillName);
-        if (!skillObj || !skillObj.goal || skillObj.goal <= 0) return;
-
+        if (!skillObj || !skillObj.goal || skillObj.goal <= 0) return 0;
+        const todayStr = new Date().toDateString();
         const targetSeconds = skillObj.goal * 3600;
         const loggedTodaySeconds = appData.activities.reduce((sum, act) => {
             if (act.skill === skillName && new Date(act.date).toDateString() === todayStr) {
@@ -658,26 +929,42 @@
             }
             return sum;
         }, 0);
+        return Math.max(0, targetSeconds - loggedTodaySeconds);
+    }
 
-        if ((loggedTodaySeconds + extraRunningSeconds) >= targetSeconds) {
+    function checkGoalCompletion(skillName, extraRunningSeconds = 0) {
+        const todayStr = new Date().toDateString();
+        const notifyKey = `${todayStr}_${skillName}`;
+        if (notifiedToday[notifyKey]) return;
+
+        const remaining = getRemainingSecsToDailyGoal(skillName);
+        const skillObj = appData.skills.find(s => s.name === skillName);
+        if (!skillObj || !skillObj.goal || skillObj.goal <= 0) return;
+
+        if (remaining <= extraRunningSeconds) {
             notifiedToday[notifyKey] = true;
             playBeepSound(false);
+            triggerHaptic('success');
             showToast(`🎉 Hoàn thành mục tiêu: ${skillName}! / Цель достигнута!`);
         }
     }
 
-    // --- Core Functions ---
+    // =========================================================================
+    // 4. LƯU & ĐỌC DỮ LIỆU + KHÔI PHỤC PHIÊN ĐANG CHẠY KHI KHÓA MÁY
+    // =========================================================================
     function formatTime(totalSeconds) {
-        const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-        const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-        const s = String(totalSeconds % 60).padStart(2, '0');
+        const safeSecs = Math.max(0, Math.floor(totalSeconds));
+        const h = String(Math.floor(safeSecs / 3600)).padStart(2, '0');
+        const m = String(Math.floor((safeSecs % 3600) / 60)).padStart(2, '0');
+        const s = String(safeSecs % 60).padStart(2, '0');
         return timerMode === 'pomodoro' && h === '00' ? `${m}:${s}` : `${h}:${m}:${s}`;
     }
 
     function formatFullTime(totalSeconds) {
-        const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-        const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-        const s = String(totalSeconds % 60).padStart(2, '0');
+        const safeSecs = Math.max(0, Math.floor(totalSeconds));
+        const h = String(Math.floor(safeSecs / 3600)).padStart(2, '0');
+        const m = String(Math.floor((safeSecs % 3600) / 60)).padStart(2, '0');
+        const s = String(safeSecs % 60).padStart(2, '0');
         return `${h}:${m}:${s}`;
     }
 
@@ -688,6 +975,32 @@
     function saveData() {
         try {
             localStorage.setItem('skillTrackerData', JSON.stringify(appData));
+        } catch (e) {}
+    }
+
+    function saveActiveSession() {
+        try {
+            if (!isRunning) {
+                localStorage.removeItem(ACTIVE_SESSION_KEY);
+                return;
+            }
+            const payload = {
+                isRunning: true,
+                timerMode,
+                pomoType,
+                skill: skillSelect.value,
+                task: taskInput.value,
+                startTime,
+                elapsedTime,
+                initialPomoSecs
+            };
+            localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(payload));
+        } catch (e) {}
+    }
+
+    function clearActiveSession() {
+        try {
+            localStorage.removeItem(ACTIVE_SESSION_KEY);
         } catch (e) {}
     }
 
@@ -703,23 +1016,25 @@
                         return s;
                     });
                 }
-                appData.activities = parsed.activities || [];
-                appData.todos = parsed.todos || [];
+                appData.activities = Array.isArray(parsed.activities) ? parsed.activities : [];
+                appData.todos = Array.isArray(parsed.todos) ? parsed.todos : [];
+                appData.reminders = Array.isArray(parsed.reminders) ? parsed.reminders : [];
                 appData.theme = parsed.theme || 'light';
                 appData.soundEnabled = parsed.soundEnabled !== undefined ? parsed.soundEnabled : true;
                 appData.pomoWorkMins = parsed.pomoWorkMins || 25;
                 appData.pomoBreakMins = parsed.pomoBreakMins || 5;
             }
         } catch (e) {}
-        
+
         pomoWorkMinsInput.value = appData.pomoWorkMins;
         pomoBreakMinsInput.value = appData.pomoBreakMins;
         pomoRemainingSecs = appData.pomoWorkMins * 60;
 
         const todayStr = new Date().toDateString();
+        notifiedToday = {};
         appData.skills.forEach(s => {
             const targetSecs = (s.goal || 0) * 3600;
-            const logged = appData.activities.reduce((sum, act) => 
+            const logged = appData.activities.reduce((sum, act) =>
                 (act.skill === s.name && new Date(act.date).toDateString() === todayStr) ? sum + act.duration : sum, 0);
             if (targetSecs > 0 && logged >= targetSecs) {
                 notifiedToday[`${todayStr}_${s.name}`] = true;
@@ -729,23 +1044,166 @@
         applyTheme(appData.theme);
         updateSoundButton();
         renderSkills();
+        renderReminders();
         renderStatsAndHistory();
         renderTodos();
+        updateNotifStatusUI();
     }
 
-    // --- Render Functions ---
+    function restoreActiveSessionIfAny() {
+        try {
+            const raw = localStorage.getItem(ACTIVE_SESSION_KEY);
+            if (!raw) return;
+            const sess = JSON.parse(raw);
+            if (!sess || !sess.isRunning || !sess.startTime) return;
+
+            timerMode = sess.timerMode || 'stopwatch';
+            pomoType = sess.pomoType || 'work';
+            startTime = sess.startTime;
+            elapsedTime = sess.elapsedTime || 0;
+            initialPomoSecs = sess.initialPomoSecs || (appData.pomoWorkMins * 60);
+
+            if (timerMode === 'pomodoro') {
+                modePomodoroBtn.classList.add('active');
+                modeStopwatchBtn.classList.remove('active');
+                pomoControls.classList.remove('hidden');
+                resetPomoBtn.classList.remove('hidden');
+                if (pomoType === 'work') {
+                    pomoWorkBtn.className = 'pomo-tag active-work';
+                    pomoBreakBtn.className = 'pomo-tag';
+                    taskInputRow.classList.remove('hidden');
+                    displayTime.style.color = 'var(--primary)';
+                } else {
+                    pomoBreakBtn.className = 'pomo-tag active-break';
+                    pomoWorkBtn.className = 'pomo-tag';
+                    taskInputRow.classList.add('hidden');
+                    displayTime.style.color = 'var(--success)';
+                }
+            } else {
+                modeStopwatchBtn.classList.add('active');
+                modePomodoroBtn.classList.remove('active');
+                pomoControls.classList.add('hidden');
+                resetPomoBtn.classList.add('hidden');
+                taskInputRow.classList.remove('hidden');
+                displayTime.style.color = 'var(--primary)';
+            }
+
+            if (sess.skill && Array.from(skillSelect.options).some(o => o.value === sess.skill)) {
+                skillSelect.value = sess.skill;
+            }
+            taskInput.value = sess.task || '';
+
+            isRunning = true;
+            setRunningUIState(true);
+            syncTimerWithSystemClock();
+
+            if (isRunning) {
+                clearInterval(timerInterval);
+                timerInterval = setInterval(syncTimerWithSystemClock, 1000);
+            }
+        } catch (e) {
+            clearActiveSession();
+        }
+    }
+
+    function syncTimerWithSystemClock() {
+        if (!isRunning) return;
+        const diffSecs = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+
+        if (timerMode === 'stopwatch') {
+            const currentElapsed = elapsedTime + diffSecs;
+            displayTime.textContent = formatTime(currentElapsed);
+            if (skillSelect.value) {
+                checkGoalCompletion(skillSelect.value, currentElapsed);
+            }
+        } else {
+            const left = initialPomoSecs - diffSecs;
+            if (left <= 0) {
+                displayTime.textContent = '00:00';
+                const exactEndDate = new Date(startTime + initialPomoSecs * 1000).toISOString();
+                finishSession(initialPomoSecs, true, exactEndDate);
+            } else {
+                pomoRemainingSecs = left;
+                displayTime.textContent = formatTime(left);
+                if (pomoType === 'work' && skillSelect.value) {
+                    checkGoalCompletion(skillSelect.value, diffSecs);
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // 5. HIỂN THỊ GIAO DIỆN
+    // =========================================================================
     function applyTheme(theme) {
         document.documentElement.setAttribute('data-theme', theme);
         appData.theme = theme;
         saveData();
+        syncNativeStatusBar(theme);
     }
 
     function updateSoundButton() {
         soundToggleBtn.textContent = appData.soundEnabled ? 'Âm báo: Bật 🔔' : 'Âm báo: Tắt 🔕';
     }
 
+    function updateNotifStatusUI(grantedOverride) {
+        if (!isNativeAndroid()) {
+            notifStatusText.textContent = 'Chế độ Web: Lịch nhắc đã lưu offline và sẽ tự kích hoạt thông báo nền khi cài bản APK Android. / Веб-режим: расписание сохранено и заработает в фоне в Android APK.';
+            return;
+        }
+        if (grantedOverride === false) {
+            notifStatusText.textContent = '⚠️ Chưa có quyền thông báo Android — bấm "Cấp quyền báo 🔔" để bật. / Нет разрешения на уведомления.';
+        } else {
+            const activeCount = (appData.reminders || []).filter(r => r.enabled).length;
+            notifStatusText.textContent = `✅ Android APK: Đang bật ${activeCount} lịch nhắc nền & báo hết phiên Pomodoro. / Активно напоминаний: ${activeCount}.`;
+        }
+    }
+
+    function renderReminders() {
+        reminderList.innerHTML = '';
+        if (!appData.reminders || appData.reminders.length === 0) {
+            reminderList.innerHTML = '<li style="text-align: center; color: var(--text-muted); padding: 12px;">Chưa có lịch nhắc nào / Пока нет напоминаний</li>';
+            return;
+        }
+
+        appData.reminders.forEach((rem, idx) => {
+            const li = document.createElement('li');
+            li.className = 'todo-item';
+            li.innerHTML = `
+                <label class="todo-left">
+                    <input type="checkbox" ${rem.enabled ? 'checked' : ''} onchange="toggleReminder(${idx})">
+                    <span>
+                        <strong style="font-family: monospace; color: var(--primary); margin-right: 6px;">${escapeHtml(rem.time)}</strong>
+                        <span class="${rem.enabled ? '' : 'todo-done'}">${escapeHtml(rem.label || 'Giờ học / Время учиться')}</span>
+                    </span>
+                </label>
+                <button class="btn-outline btn-icon" style="color: var(--danger);" onclick="deleteReminder(${idx})" title="Xóa">✕</button>
+            `;
+            reminderList.appendChild(li);
+        });
+    }
+
+    window.toggleReminder = function(index) {
+        if (!appData.reminders[index]) return;
+        appData.reminders[index].enabled = !appData.reminders[index].enabled;
+        saveData();
+        renderReminders();
+        syncDailyRemindersToAndroid();
+        triggerHaptic('light');
+    };
+
+    window.deleteReminder = function(index) {
+        appData.reminders.splice(index, 1);
+        saveData();
+        renderReminders();
+        syncDailyRemindersToAndroid();
+        triggerHaptic('light');
+        showToast('Đã xóa lịch nhắc! / Напоминание удалено!');
+    };
+
     function renderSkills() {
         const defaultOption = '<option value="">-- Chọn kỹ năng / Выберите навык --</option>';
+        const currentSkillVal = skillSelect.value;
         const currentFilter = historyFilterSelect.value || 'ALL';
         skillSelect.innerHTML = defaultOption;
         manualSkillSelect.innerHTML = defaultOption;
@@ -768,6 +1226,9 @@
             historyFilterSelect.appendChild(opt3);
         });
 
+        if (currentSkillVal && Array.from(skillSelect.options).some(o => o.value === currentSkillVal)) {
+            skillSelect.value = currentSkillVal;
+        }
         if (Array.from(historyFilterSelect.options).some(o => o.value === currentFilter)) {
             historyFilterSelect.value = currentFilter;
         }
@@ -779,8 +1240,8 @@
             li.innerHTML = `
                 <div>
                     <div style="font-weight: bold; display: flex; align-items: center; gap: 8px;">
-                        <span class="color-dot" style="background-color: ${skill.color};"></span>
-                        ${skill.name}
+                        <span class="color-dot" style="background-color: ${escapeHtml(skill.color)};"></span>
+                        ${escapeHtml(skill.name)}
                     </div>
                     <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
                         Mục tiêu: <span class="skill-tag">${skill.goal} h/ngày</span>
@@ -798,6 +1259,7 @@
             saveData();
             renderSkills();
             renderStatsAndHistory();
+            triggerHaptic('medium');
             showToast('Đã xóa kỹ năng! / Навык удален!');
         } else {
             btnElement.dataset.confirm = 'true';
@@ -815,9 +1277,6 @@
         }
     };
 
-    // Chỉnh sửa trực tiếp một dòng lịch sử
-    let editingActivityId = null;
-
     window.startEditActivity = function(id) {
         editingActivityId = id;
         renderStatsAndHistory();
@@ -832,7 +1291,7 @@
         const taskEl = document.getElementById(`edit-task-${id}`);
         const minsEl = document.getElementById(`edit-mins-${id}`);
         const newTask = taskEl ? taskEl.value.trim() : '';
-        const newMins = minsEl ? parseInt(minsEl.value) : 0;
+        const newMins = minsEl ? parseInt(minsEl.value, 10) : 0;
 
         if (isNaN(newMins) || newMins <= 0) {
             showToast('Số phút phải lớn hơn 0! / Минуты должны быть > 0!', true);
@@ -844,25 +1303,26 @@
             act.task = newTask;
             act.duration = newMins * 60;
             saveData();
+            triggerHaptic('light');
             showToast('Đã cập nhật lịch sử! / Запись обновлена!');
         }
         editingActivityId = null;
         renderStatsAndHistory();
     };
 
-    // Xóa từng dòng lịch sử (Xác nhận 2 lần)
     window.deleteActivity = function(id, btnElement) {
         if (btnElement.dataset.confirm === 'true') {
             appData.activities = appData.activities.filter(a => a.id !== id);
             saveData();
             renderStatsAndHistory();
+            triggerHaptic('medium');
         } else {
             btnElement.dataset.confirm = 'true';
             btnElement.textContent = 'Xác nhận?';
             btnElement.style.background = 'var(--danger)';
             btnElement.style.color = 'white';
             btnElement.style.borderColor = 'var(--danger)';
-            
+
             setTimeout(() => {
                 if (btnElement) {
                     btnElement.dataset.confirm = 'false';
@@ -879,7 +1339,7 @@
         const d = new Date(dateStr);
         const now = new Date();
         now.setHours(23, 59, 59, 999);
-        
+
         if (rangeType === 'today') return d.toDateString() === now.toDateString();
         if (rangeType === 'week') {
             const diffDays = (now - d) / (1000 * 60 * 60 * 24);
@@ -893,9 +1353,9 @@
 
     function renderStatsAndHistory() {
         activityList.innerHTML = '';
-        let totalSecsToday = 0;   
-        let periodSecsTotal = 0;  
-        let skillStats = {};      
+        let totalSecsToday = 0;
+        let periodSecsTotal = 0;
+        let skillStats = {};
         const selectedFilter = historyFilterSelect.value || 'ALL';
 
         appData.activities.forEach(act => {
@@ -903,7 +1363,7 @@
             const isInRange = isDateInRange(act.date, currentStatsRange);
 
             if (isToday) totalSecsToday += act.duration;
-            
+
             if (isInRange) {
                 periodSecsTotal += act.duration;
                 skillStats[act.skill] = (skillStats[act.skill] || 0) + act.duration;
@@ -922,8 +1382,8 @@
                     const currentMins = Math.max(1, Math.round(act.duration / 60));
                     li.innerHTML = `
                         <div class="edit-inline-box">
-                            <span class="color-dot" style="background-color: ${skillColor};"></span>
-                            <input type="text" id="edit-task-${act.id}" value="${(act.task || '').replace(/"/g, '&quot;')}" placeholder="Ghi chú..." style="flex: 2; min-width: 120px; padding: 6px 8px; font-size: 0.9rem;">
+                            <span class="color-dot" style="background-color: ${escapeHtml(skillColor)};"></span>
+                            <input type="text" id="edit-task-${act.id}" value="${escapeHtml(act.task || '')}" placeholder="Ghi chú..." style="flex: 2; min-width: 120px; padding: 6px 8px; font-size: 0.9rem;">
                             <input type="number" id="edit-mins-${act.id}" value="${currentMins}" min="1" max="1440" style="width: 75px; padding: 6px 8px; font-size: 0.9rem;">
                             <span style="font-size: 0.85rem; color: var(--text-muted);">phút</span>
                             <button class="btn-success btn-icon" onclick="saveEditActivity('${act.id}')" title="Lưu">✓</button>
@@ -934,11 +1394,11 @@
                     li.innerHTML = `
                         <div class="history-info">
                             <span class="history-skill">
-                                <span class="color-dot" style="background-color: ${skillColor};"></span>
-                                ${act.skill}
+                                <span class="color-dot" style="background-color: ${escapeHtml(skillColor)};"></span>
+                                ${escapeHtml(act.skill)}
                             </span>
-                            ${act.task ? `<span class="history-task">${act.task}</span>` : ''}
-                            <span class="history-meta">${dateObj.toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'})} - ${dateObj.toLocaleDateString('vi-VN')}</span>
+                            ${act.task ? `<span class="history-task">${escapeHtml(act.task)}</span>` : ''}
+                            <span class="history-meta">${dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} - ${dateObj.toLocaleDateString('vi-VN')}</span>
                         </div>
                         <div class="history-right">
                             <div class="history-time">${formatFullTime(act.duration)}</div>
@@ -980,7 +1440,7 @@
             const dailyGoal = skillObj ? skillObj.goal : 0;
             const skillColor = skillObj ? skillObj.color : '#9ca3af';
             const targetSecs = dailyGoal * 3600 * goalMultiplier;
-            
+
             let percent = targetSecs > 0 ? (secs / targetSecs) * 100 : 100;
             const isOverGoal = percent >= 100;
             const displayPercent = Math.min(percent, 100);
@@ -990,8 +1450,8 @@
             div.innerHTML = `
                 <div class="stat-header">
                     <span style="font-weight: 500; display: flex; align-items: center; gap: 6px;">
-                        <span class="color-dot" style="background-color: ${skillColor}; width: 10px; height: 10px;"></span>
-                        ${skillName}
+                        <span class="color-dot" style="background-color: ${escapeHtml(skillColor)}; width: 10px; height: 10px;"></span>
+                        ${escapeHtml(skillName)}
                     </span>
                     <span>
                         <strong style="color: ${isOverGoal ? 'var(--success)' : 'var(--text-main)'}">${formatHours(secs)}h</strong>
@@ -999,21 +1459,20 @@
                     </span>
                 </div>
                 <div class="progress-bg">
-                    <div class="progress-fill" style="width: ${displayPercent}%; background-color: ${isOverGoal ? 'var(--success)' : skillColor};"></div>
+                    <div class="progress-fill" style="width: ${displayPercent}%; background-color: ${isOverGoal ? 'var(--success)' : escapeHtml(skillColor)};"></div>
                 </div>
             `;
             statsContainer.appendChild(div);
         }
     }
 
-    // Vẽ biểu đồ cột 7 ngày gần nhất
     function renderWeeklyBarChart() {
         weeklyBarChart.innerHTML = '';
         weeklyBarLabels.innerHTML = '';
 
         const daysData = [];
         const today = new Date();
-        let maxHours = 1; // Tối thiểu 1h để chia tỷ lệ cột cho đẹp
+        let maxHours = 1;
 
         for (let i = 6; i >= 0; i--) {
             const d = new Date(today);
@@ -1034,7 +1493,7 @@
 
         daysData.forEach(item => {
             const heightPercent = Math.round((item.hours / maxHours) * 100);
-            
+
             const col = document.createElement('div');
             col.className = 'bar-col';
             col.innerHTML = `
@@ -1052,8 +1511,8 @@
 
     function update24hCharts(totalSecsToday) {
         let totalGoal = appData.skills.reduce((sum, skill) => sum + (parseFloat(skill.goal) || 0), 0);
-        let scale = totalGoal > 24 ? (24 / totalGoal) : 1; // Tự thu tỷ lệ nếu tổng mục tiêu > 24h
-        
+        let scale = totalGoal > 24 ? (24 / totalGoal) : 1;
+
         let currentPercent = 0;
         let gradientStops = [];
         goalLegend.innerHTML = '';
@@ -1068,7 +1527,7 @@
 
                 const tag = document.createElement('span');
                 tag.className = 'legend-item';
-                tag.innerHTML = `<span class="color-dot" style="background:${skill.color}; width:8px; height:8px;"></span>${skill.name.split('/')[0].trim()} (${g}h)`;
+                tag.innerHTML = `<span class="color-dot" style="background:${escapeHtml(skill.color)}; width:8px; height:8px;"></span>${escapeHtml(skill.name.split('/')[0].trim())} (${g}h)`;
                 goalLegend.appendChild(tag);
             }
         });
@@ -1077,8 +1536,8 @@
             gradientStops.push(`var(--bar-bg) ${currentPercent.toFixed(2)}% 100%`);
         }
 
-        goalChart.style.background = gradientStops.length > 0 
-            ? `conic-gradient(${gradientStops.join(', ')})` 
+        goalChart.style.background = gradientStops.length > 0
+            ? `conic-gradient(${gradientStops.join(', ')})`
             : `conic-gradient(var(--bar-bg) 0% 100%)`;
         totalGoalText.textContent = `${totalGoal}h`;
 
@@ -1090,7 +1549,6 @@
         actualWorkedText.textContent = `${workedHours}h`;
     }
 
-    // Vẽ biểu đồ tròn tỷ lệ phân bổ thời gian giữa các kỹ năng (%)
     function renderSkillRatioChart(skillStats, totalSecs) {
         const rangeNames = { today: 'Hôm nay / Сегодня', week: '7 ngày qua / 7 дней', month: 'Tháng này / Месяц' };
         ratioRangeLabel.textContent = rangeNames[currentStatsRange] || '';
@@ -1119,11 +1577,11 @@
             row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:var(--bg-color); border-radius:8px; border:1px solid var(--border); font-size:0.9rem;';
             row.innerHTML = `
                 <span style="display:flex; align-items:center; gap:8px; font-weight:500;">
-                    <span class="color-dot" style="background:${color};"></span>
-                    ${skillName}
+                    <span class="color-dot" style="background:${escapeHtml(color)};"></span>
+                    ${escapeHtml(skillName)}
                 </span>
                 <span>
-                    <strong>${pct.toFixed(1)}%</strong> 
+                    <strong>${pct.toFixed(1)}%</strong>
                     <span class="text-muted" style="font-size:0.8rem;">(${formatHours(secs)}h)</span>
                 </span>
             `;
@@ -1133,7 +1591,6 @@
         skillRatioChart.style.background = `conic-gradient(${gradientStops.join(', ')})`;
     }
 
-    // Tính chuỗi ngày liên tiếp đạt mục tiêu tổng (Streak)
     function updateStreak() {
         const totalGoalHours = appData.skills.reduce((sum, s) => sum + (parseFloat(s.goal) || 0), 0);
         if (totalGoalHours <= 0) {
@@ -1142,7 +1599,6 @@
         }
         const targetSecs = totalGoalHours * 3600;
 
-        // Gom tổng thời gian theo từng ngày
         const dailyTotals = {};
         appData.activities.forEach(act => {
             const dStr = new Date(act.date).toDateString();
@@ -1153,7 +1609,6 @@
         const checkDate = new Date();
         const todayStr = checkDate.toDateString();
 
-        // Nếu hôm nay đã đạt mục tiêu thì tính luôn hôm nay, chưa thì kiểm tra từ hôm qua
         if ((dailyTotals[todayStr] || 0) >= targetSecs) {
             streak++;
         }
@@ -1172,7 +1627,7 @@
         streakBadge.textContent = `🔥 ${streak} ngày`;
     }
 
-    // --- Checklist / Mục tiêu tuần ---
+    // Checklist / Mục tiêu tuần
     function renderTodos() {
         todoList.innerHTML = '';
         const total = appData.todos.length;
@@ -1190,7 +1645,7 @@
             li.innerHTML = `
                 <label class="todo-left">
                     <input type="checkbox" ${todo.done ? 'checked' : ''} onchange="toggleTodo(${index})">
-                    <span class="${todo.done ? 'todo-done' : ''}">${todo.text}</span>
+                    <span class="${todo.done ? 'todo-done' : ''}">${escapeHtml(todo.text)}</span>
                 </label>
                 <button class="btn-outline btn-icon" style="color: var(--text-muted);" onclick="deleteTodo(${index})" title="Xóa">✕</button>
             `;
@@ -1205,6 +1660,7 @@
         newTodoInput.value = '';
         saveData();
         renderTodos();
+        triggerHaptic('light');
     }
 
     window.toggleTodo = function(index) {
@@ -1212,6 +1668,7 @@
             appData.todos[index].done = !appData.todos[index].done;
             saveData();
             renderTodos();
+            triggerHaptic('light');
         }
     };
 
@@ -1219,12 +1676,29 @@
         appData.todos.splice(index, 1);
         saveData();
         renderTodos();
+        triggerHaptic('light');
     };
 
     addTodoBtn.addEventListener('click', addTodo);
     newTodoInput.addEventListener('keypress', e => { if (e.key === 'Enter') addTodo(); });
 
-    // --- Pomodoro & Stopwatch Mode Switching ---
+    // =========================================================================
+    // 6. LOGIC BẤM GIỜ & POMODORO
+    // =========================================================================
+    function setRunningUIState(running) {
+        skillSelect.disabled = running;
+        taskInput.disabled = running;
+        pomoWorkMinsInput.disabled = running;
+        pomoBreakMinsInput.disabled = running;
+        if (running) {
+            toggleBtn.innerHTML = 'Dừng lại <span class="text-ru" style="margin-left: 5px;">/ Остановить</span>';
+            toggleBtn.className = 'btn-danger';
+        } else {
+            toggleBtn.innerHTML = 'Bắt đầu <span class="text-ru" style="margin-left: 5px;">/ Начать</span>';
+            toggleBtn.className = 'btn-primary';
+        }
+    }
+
     function switchTimerMode(mode) {
         if (isRunning) {
             showToast('Vui lòng dừng đồng hồ trước khi đổi chế độ! / Остановите таймер!', true);
@@ -1232,6 +1706,7 @@
         }
         timerMode = mode;
         document.getElementById('selectError').style.display = 'none';
+        triggerHaptic('light');
 
         if (mode === 'stopwatch') {
             modeStopwatchBtn.classList.add('active');
@@ -1253,8 +1728,8 @@
     function setPomoType(type) {
         if (isRunning) return;
         pomoType = type;
-        const workMins = Math.max(1, parseInt(pomoWorkMinsInput.value) || 25);
-        const breakMins = Math.max(1, parseInt(pomoBreakMinsInput.value) || 5);
+        const workMins = Math.max(1, parseInt(pomoWorkMinsInput.value, 10) || 25);
+        const breakMins = Math.max(1, parseInt(pomoBreakMinsInput.value, 10) || 5);
 
         if (type === 'work') {
             pomoWorkBtn.className = 'pomo-tag active-work';
@@ -1269,12 +1744,66 @@
             pomoRemainingSecs = breakMins * 60;
             displayTime.style.color = 'var(--success)';
         }
+        initialPomoSecs = pomoRemainingSecs;
         displayTime.textContent = formatTime(pomoRemainingSecs);
     }
 
-    // Cập nhật ngay khi người dùng chỉnh số phút Pomodoro
+    function finishSession(durationSecs, isAutoFinish = false, finishedDateIso = null) {
+        isRunning = false;
+        clearInterval(timerInterval);
+        clearActiveSession();
+        cancelSessionNotifications();
+
+        if (timerMode === 'stopwatch' || (timerMode === 'pomodoro' && pomoType === 'work')) {
+            const finishedSkill = skillSelect.value;
+            if (durationSecs > 0 && finishedSkill) {
+                const rawTask = taskInput.value.trim();
+                const finalTask = timerMode === 'pomodoro'
+                    ? (rawTask ? `${rawTask} 🍅` : 'Pomodoro 🍅')
+                    : rawTask;
+
+                appData.activities.unshift({
+                    id: Date.now().toString(),
+                    skill: finishedSkill,
+                    task: finalTask,
+                    duration: durationSecs,
+                    date: finishedDateIso || new Date().toISOString()
+                });
+                saveData();
+                renderStatsAndHistory();
+                checkGoalCompletion(finishedSkill, 0);
+            }
+        }
+
+        setRunningUIState(false);
+        taskInput.value = '';
+
+        if (isAutoFinish) {
+            playBeepSound(true);
+            triggerHaptic('success');
+            if (pomoType === 'work') {
+                showToast(`🍅 Hết phiên làm việc! Nghỉ ${appData.pomoBreakMins} phút nhé! / Время отдыха!`);
+                setPomoType('break');
+            } else {
+                showToast('⚡ Hết giờ nghỉ! Quay lại làm việc thôi! / Пора работать!');
+                setPomoType('work');
+            }
+        } else {
+            triggerHaptic('medium');
+            if (timerMode === 'stopwatch') {
+                elapsedTime = 0;
+                displayTime.textContent = '00:00:00';
+            } else {
+                setPomoType(pomoType);
+            }
+        }
+    }
+
+    // =========================================================================
+    // 7. SỰ KIỆN NGƯỜI DÙNG & PHÍM BACK ANDROID
+    // =========================================================================
     pomoWorkMinsInput.addEventListener('change', () => {
-        const val = Math.max(1, Math.min(180, parseInt(pomoWorkMinsInput.value) || 25));
+        const val = Math.max(1, Math.min(180, parseInt(pomoWorkMinsInput.value, 10) || 25));
         pomoWorkMinsInput.value = val;
         appData.pomoWorkMins = val;
         saveData();
@@ -1284,7 +1813,7 @@
     });
 
     pomoBreakMinsInput.addEventListener('change', () => {
-        const val = Math.max(1, Math.min(60, parseInt(pomoBreakMinsInput.value) || 5));
+        const val = Math.max(1, Math.min(60, parseInt(pomoBreakMinsInput.value, 10) || 5));
         pomoBreakMinsInput.value = val;
         appData.pomoBreakMins = val;
         saveData();
@@ -1297,22 +1826,21 @@
     modePomodoroBtn.addEventListener('click', () => switchTimerMode('pomodoro'));
     pomoWorkBtn.addEventListener('click', () => setPomoType('work'));
     pomoBreakBtn.addEventListener('click', () => setPomoType('break'));
+
     resetPomoBtn.addEventListener('click', () => {
         if (isRunning) {
             clearInterval(timerInterval);
             isRunning = false;
-            skillSelect.disabled = false;
-            taskInput.disabled = false;
-            pomoWorkMinsInput.disabled = false;
-            pomoBreakMinsInput.disabled = false;
-            toggleBtn.innerHTML = 'Bắt đầu <span class="text-ru" style="margin-left: 5px;">/ Начать</span>';
-            toggleBtn.className = 'btn-primary';
+            clearActiveSession();
+            cancelSessionNotifications();
+            setRunningUIState(false);
         }
+        triggerHaptic('light');
         setPomoType(pomoType);
     });
 
-    // --- Event Handlers ---
     themeBtn.addEventListener('click', () => {
+        triggerHaptic('light');
         applyTheme(appData.theme === 'light' ? 'dark' : 'light');
     });
 
@@ -1320,6 +1848,7 @@
         appData.soundEnabled = !appData.soundEnabled;
         updateSoundButton();
         saveData();
+        triggerHaptic('light');
         if (appData.soundEnabled) playBeepSound(false);
     });
 
@@ -1333,25 +1862,25 @@
             return;
         }
         document.getElementById('skillError').style.display = 'none';
-        
+
         const existingSkill = appData.skills.find(s => s.name === name);
         if (!existingSkill) {
             appData.skills.push({ name: name, goal: goal || 1, color: color });
             saveData();
             renderSkills();
-            renderStatsAndHistory(); 
+            renderStatsAndHistory();
+            triggerHaptic('light');
         } else {
-            showToast("Kỹ năng đã tồn tại! / Навык уже существует!", true);
+            showToast('Kỹ năng đã tồn tại! / Навык уже существует!', true);
         }
         newSkillInput.value = '';
         newSkillGoal.value = '1';
         newSkillColor.value = getRandomColor();
     });
 
-    // Nhập tay số phút
     addManualBtn.addEventListener('click', () => {
         const skill = manualSkillSelect.value;
-        const mins = parseInt(manualMinutes.value);
+        const mins = parseInt(manualMinutes.value, 10);
         const task = manualTaskInput.value.trim();
 
         if (!skill || isNaN(mins) || mins <= 0) {
@@ -1372,74 +1901,93 @@
         saveData();
         renderStatsAndHistory();
         checkGoalCompletion(skill, 0);
+        triggerHaptic('light');
+        showToast('Đã thêm thời gian thủ công! / Время добавлено!');
 
         manualMinutes.value = '';
         manualTaskInput.value = '';
     });
 
+    enableNotifBtn.addEventListener('click', async () => {
+        if (!isNativeAndroid()) {
+            showToast('Tính năng này dành cho bản cài đặt Android APK! / Только для Android APK!');
+            return;
+        }
+        const ok = await ensureNotificationPermission(true);
+        if (ok) {
+            await syncDailyRemindersToAndroid();
+            triggerHaptic('success');
+            showToast('Đã bật quyền thông báo Android! / Уведомления включены!');
+        } else {
+            updateNotifStatusUI(false);
+            showToast('Hãy mở quyền Thông báo trong Cài đặt Android! / Включите уведомления в настройках!', true);
+        }
+    });
+
+    testNotifBtn.addEventListener('click', async () => {
+        if (!isNativeAndroid()) {
+            playBeepSound(true);
+            showToast('🔔 Đã phát thử âm báo trên trình duyệt! / Тест звука!');
+            return;
+        }
+        const ok = await ensureNotificationPermission(true);
+        const LocalNotifications = getPlugin('LocalNotifications');
+        if (!ok || !LocalNotifications) {
+            showToast('Chưa có quyền thông báo! / Нет разрешения!', true);
+            return;
+        }
+        try {
+            await LocalNotifications.schedule({
+                notifications: [{
+                    id: TEST_NOTIF_ID,
+                    title: '✅ Thông báo nền hoạt động tốt!',
+                    body: 'Quản Lí Thời Gian đã sẵn sàng nhắc học đúng giờ. / Уведомления работают!',
+                    channelId: NOTIF_CHANNEL_ID,
+                    schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
+                    autoCancel: true
+                }]
+            });
+            triggerHaptic('light');
+            showToast('Đã hẹn báo thử sau 5 giây — thử khóa màn hình nhé! / Тест через 5 сек!');
+        } catch (e) {
+            showToast('Lỗi hẹn thông báo thử! / Ошибка теста!', true);
+        }
+    });
+
+    addReminderBtn.addEventListener('click', async () => {
+        const timeVal = reminderTimeInput.value;
+        const labelVal = reminderLabelInput.value.trim();
+        if (!timeVal) {
+            showToast('Hãy chọn giờ nhắc! / Выберите время!', true);
+            return;
+        }
+        if (!Array.isArray(appData.reminders)) appData.reminders = [];
+        appData.reminders.push({
+            id: Date.now().toString(),
+            time: timeVal,
+            label: labelVal || 'Đến giờ học rồi! / Пора заниматься!',
+            enabled: true
+        });
+        appData.reminders.sort((a, b) => a.time.localeCompare(b.time));
+        reminderLabelInput.value = '';
+        saveData();
+        renderReminders();
+        if (isNativeAndroid()) await ensureNotificationPermission(true);
+        await syncDailyRemindersToAndroid();
+        triggerHaptic('light');
+        showToast(`Đã đặt lịch nhắc lúc ${timeVal}! / Напоминание на ${timeVal}!`);
+    });
+
     statsTabs.forEach(tab => {
-        tab.addEventListener('click', (e) => {
+        tab.addEventListener('click', () => {
             statsTabs.forEach(t => t.classList.remove('active'));
-            e.target.classList.add('active');
-            currentStatsRange = e.target.dataset.range;
+            tab.classList.add('active');
+            currentStatsRange = tab.dataset.range;
             renderStatsAndHistory();
         });
     });
 
-    // Timer Logic (Hỗ trợ cả Bấm giờ & Pomodoro)
-    function finishSession(durationSecs, isAutoFinish = false) {
-        isRunning = false;
-        clearInterval(timerInterval);
-        
-        if (timerMode === 'stopwatch' || (timerMode === 'pomodoro' && pomoType === 'work')) {
-            const finishedSkill = skillSelect.value;
-            if (durationSecs > 0 && finishedSkill) {
-                const rawTask = taskInput.value.trim();
-                const finalTask = timerMode === 'pomodoro' 
-                    ? (rawTask ? `${rawTask} 🍅` : 'Pomodoro 🍅') 
-                    : rawTask;
-
-                appData.activities.unshift({
-                    id: Date.now().toString(),
-                    skill: finishedSkill,
-                    task: finalTask,
-                    duration: durationSecs,
-                    date: new Date().toISOString()
-                });
-                saveData();
-                renderStatsAndHistory();
-                checkGoalCompletion(finishedSkill, 0);
-            }
-        }
-
-        skillSelect.disabled = false;
-        taskInput.disabled = false;
-        pomoWorkMinsInput.disabled = false;
-        pomoBreakMinsInput.disabled = false;
-        toggleBtn.innerHTML = 'Bắt đầu <span class="text-ru" style="margin-left: 5px;">/ Начать</span>';
-        toggleBtn.className = 'btn-primary';
-        taskInput.value = ''; 
-
-        if (isAutoFinish) {
-            playBeepSound(true);
-            if (pomoType === 'work') {
-                showToast(`🍅 Hết phiên làm việc! Nghỉ ${appData.pomoBreakMins} phút nhé! / Время отдыха!`);
-                setPomoType('break');
-            } else {
-                showToast('⚡ Hết giờ nghỉ! Quay lại làm việc thôi! / Пора работать!');
-                setPomoType('work');
-            }
-        } else {
-            if (timerMode === 'stopwatch') {
-                elapsedTime = 0;
-                displayTime.textContent = '00:00:00';
-            } else {
-                setPomoType(pomoType);
-            }
-        }
-    }
-
-    toggleBtn.addEventListener('click', () => {
+    toggleBtn.addEventListener('click', async () => {
         if (!isRunning) {
             if (timerMode === 'stopwatch' || (timerMode === 'pomodoro' && pomoType === 'work')) {
                 if (!skillSelect.value) {
@@ -1448,41 +1996,31 @@
                 }
             }
             document.getElementById('selectError').style.display = 'none';
-            
+
             isRunning = true;
             startTime = Date.now();
-            const initialPomoSecs = pomoRemainingSecs;
+            initialPomoSecs = pomoRemainingSecs;
+            saveActiveSession();
+            setRunningUIState(true);
+            triggerHaptic('medium');
 
-            timerInterval = setInterval(() => {
-                const diffSecs = Math.floor((Date.now() - startTime) / 1000);
-                
-                if (timerMode === 'stopwatch') {
-                    const currentElapsed = elapsedTime + diffSecs;
-                    displayTime.textContent = formatTime(currentElapsed);
-                    checkGoalCompletion(skillSelect.value, currentElapsed);
-                } else {
-                    const left = initialPomoSecs - diffSecs;
-                    if (left <= 0) {
-                        displayTime.textContent = '00:00';
-                        finishSession(initialPomoSecs, true);
-                    } else {
-                        pomoRemainingSecs = left;
-                        displayTime.textContent = formatTime(left);
-                        if (pomoType === 'work') {
-                            checkGoalCompletion(skillSelect.value, diffSecs);
-                        }
+            if (isNativeAndroid()) {
+                await ensureNotificationPermission(true);
+                if (timerMode === 'pomodoro') {
+                    schedulePomodoroNotification(startTime + initialPomoSecs * 1000, pomoType, skillSelect.value);
+                }
+                if (timerMode === 'stopwatch' || pomoType === 'work') {
+                    const remSecs = getRemainingSecsToDailyGoal(skillSelect.value);
+                    if (remSecs > 0) {
+                        scheduleGoalNotification(skillSelect.value, remSecs);
                     }
                 }
-            }, 1000);
-            
-            toggleBtn.innerHTML = 'Dừng lại <span class="text-ru" style="margin-left: 5px;">/ Остановить</span>';
-            toggleBtn.className = 'btn-danger';
-            skillSelect.disabled = true;
-            taskInput.disabled = true;
-            pomoWorkMinsInput.disabled = true;
-            pomoBreakMinsInput.disabled = true;
+            }
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(syncTimerWithSystemClock, 1000);
         } else {
-            const diffSecs = Math.floor((Date.now() - startTime) / 1000);
+            const diffSecs = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
             const totalDuration = timerMode === 'stopwatch' ? (diffSecs + elapsedTime) : diffSecs;
             finishSession(totalDuration, false);
         }
@@ -1498,6 +2036,7 @@
             clearBtn.textContent = 'Xóa tất cả';
             clearBtn.style.background = '';
             clearBtn.style.color = '';
+            triggerHaptic('medium');
             showToast('Đã xóa toàn bộ lịch sử! / История очищена!');
         } else {
             clearBtn.dataset.confirm = 'true';
@@ -1517,7 +2056,6 @@
 
     historyFilterSelect.addEventListener('change', renderStatsAndHistory);
 
-    // Xuất báo cáo CSV / Excel (có BOM UTF-8 để hiển thị chuẩn tiếng Việt & tiếng Nga)
     exportCsvBtn.addEventListener('click', () => {
         if (appData.activities.length === 0) {
             showToast('Chưa có dữ liệu để xuất CSV! / Нет данных для экспорта!', true);
@@ -1536,68 +2074,114 @@
         });
 
         const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `BaoCao_KyNang_${new Date().toISOString().slice(0,10)}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Đã xuất file CSV/Excel thành công! / CSV файл скачан!');
+        const filename = `BaoCao_KyNang_${new Date().toISOString().slice(0, 10)}.csv`;
+        exportTextFile(filename, csvContent, 'text/csv;charset=utf-8;');
     });
 
-    // Xuất/Nhập JSON
     exportBtn.addEventListener('click', () => {
         const dataStr = JSON.stringify(appData, null, 2);
-        const blob = new Blob([dataStr], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `SkillTracker_Backup_${new Date().toISOString().slice(0,10)}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
+        const filename = `SkillTracker_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+        exportTextFile(filename, dataStr, 'application/json');
     });
 
     importFile.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (event) => {
+        reader.onload = async (event) => {
             try {
                 const importedData = JSON.parse(event.target.result);
                 if (importedData.skills && importedData.activities) {
-                    appData = importedData;
+                    appData = {
+                        skills: importedData.skills,
+                        activities: importedData.activities,
+                        todos: importedData.todos || [],
+                        reminders: importedData.reminders || [],
+                        theme: importedData.theme || appData.theme,
+                        soundEnabled: importedData.soundEnabled !== undefined ? importedData.soundEnabled : true,
+                        pomoWorkMins: importedData.pomoWorkMins || 25,
+                        pomoBreakMins: importedData.pomoBreakMins || 5
+                    };
                     saveData();
                     loadData();
-                    showToast("Nhập dữ liệu thành công! / Данные успешно импортированы!");
+                    await syncDailyRemindersToAndroid();
+                    triggerHaptic('success');
+                    showToast('Nhập dữ liệu thành công! / Данные успешно импортированы!');
                 } else {
-                    showToast("File không hợp lệ! / Неверный файл!", true);
+                    showToast('File không hợp lệ! / Неверный файл!', true);
                 }
             } catch (error) {
-                showToast("Lỗi đọc file! / Ошибка чтения файла!", true);
+                showToast('Lỗi đọc file! / Ошибка чтения файла!', true);
             }
         };
         reader.readAsText(file);
-        e.target.value = ''; 
+        e.target.value = '';
     });
 
-    // Start App
-    document.addEventListener('DOMContentLoaded', () => {
+    function initNativeListeners() {
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && isRunning) {
+                syncTimerWithSystemClock();
+            }
+        });
+
+        const AppPlugin = getPlugin('App');
+        if (!AppPlugin) return;
+
+        try {
+            AppPlugin.addListener('appStateChange', ({ isActive }) => {
+                if (isActive && isRunning) {
+                    syncTimerWithSystemClock();
+                }
+            });
+
+            AppPlugin.addListener('backButton', () => {
+                if (editingActivityId) {
+                    cancelEditActivity();
+                    return;
+                }
+                if (window.scrollY > 250) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
+                const now = Date.now();
+                if (now - lastBackPressTime < 2000) {
+                    AppPlugin.exitApp();
+                } else {
+                    lastBackPressTime = now;
+                    showToast(
+                        isRunning
+                            ? 'Đồng hồ đang chạy! Bấm Back lần nữa để thoát / Таймер идёт! Нажмите ещё раз для выхода'
+                            : 'Bấm Back lần nữa để thoát / Нажмите ещё раз для выхода'
+                    );
+                }
+            });
+        } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
         newSkillColor.value = getRandomColor();
+        if (isNativeAndroid()) {
+            platformBadge.classList.remove('hidden');
+        }
         loadData();
+        restoreActiveSessionIfAny();
+        initNativeListeners();
+        if (isNativeAndroid()) {
+            await syncDailyRemindersToAndroid();
+        }
     });
-
 </script>
-    <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./service-worker.js')
-        .then(() => console.log('PWA Service Worker ready'))
-        .catch((err) => console.error('Service Worker error:', err));
-    });
-  }
+
+<script>
+    if ('serviceWorker' in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./service-worker.js')
+                .then(() => console.log('PWA Service Worker ready'))
+                .catch((err) => console.error('Service Worker error:', err));
+        });
+    }
 </script>
 
 </body>
 </html>
-```
