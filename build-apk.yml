@@ -1,0 +1,61 @@
+name: Build Android APK (Quản Lí Thời Gian)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Tải mã nguồn từ repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Cài đặt Node.js 20
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 3. Cài đặt JDK 17 (tương thích chuẩn với Capacitor 6 và Gradle 8)
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # 4. Cài đặt Capacitor và 6 plugin Android (không cần package-lock.json)
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      # 5. Tạo thư mục www/ từ các tệp web gốc trước khi khởi tạo Android
+      - name: Prepare initial web assets
+        run: node scripts/prepare-android.mjs
+
+      # 6. Khởi tạo dự án Android, gắn icon, vá quyền AndroidManifest.xml và đồng bộ plugin
+      - name: Add Android platform, patch permissions & sync
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          node scripts/prepare-android.mjs
+          npx cap sync android
+
+      # 7. Biên dịch tệp Debug APK bằng Gradle
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      # 8. Đóng gói và tải lên tệp APK để bạn tải về cài đặt
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quan-li-thoi-gian-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
