@@ -1,12 +1,12 @@
 {
-  "name": "Quản Lý Thời Gian",
-  "short_name": "Thời Gian",
-  "description": "Ứng dụng quản lý thời gian cá nhân",
+  "name": "Focus OS — Quản Lý Thời Gian",
+  "short_name": "Focus OS",
+  "description": "Ứng dụng quản lý thời gian & kỹ năng cá nhân offline",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#2563eb",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
   "icons": [
     {
       "src": "./icon-192.png",

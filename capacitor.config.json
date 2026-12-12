@@ -1,6 +1,6 @@
 {
   "appId": "io.github.nguyenminhthaisik63.quanlithoigian",
-  "appName": "Quản Lí Thời Gian",
+  "appName": "Focus OS",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
@@ -12,7 +12,7 @@
   },
   "plugins": {
     "LocalNotifications": {
-      "iconColor": "#3B82F6"
+      "iconColor": "#6366F1"
     }
   }
 }
